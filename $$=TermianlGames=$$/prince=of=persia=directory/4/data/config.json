@@ -1,0 +1,241 @@
+{
+  "player": {
+    "max_hearts": 4,
+    "max_stamina": 100,
+    "move_speed": 258.0,
+    "accel_ground": 2900.0,
+    "accel_air": 1900.0,
+    "friction_ground": 3400.0,
+    "jump_velocity": -718.0,
+    "gravity": 1850.0,
+    "max_fall": 1080.0,
+    "coyote_frames": 7,
+    "jump_buffer_frames": 8,
+    "roll_frames": 30,
+    "roll_speed": 405.0,
+    "roll_iframes": 21,
+    "roll_cooldown": 12,
+    "invuln_frames": 68,
+    "hurt_frames": 22,
+    "hurt_knockback_x": 250.0,
+    "hurt_knockback_y": -330.0,
+    "death_frames": 95,
+    "attacks": {
+      "slash": {
+        "label": "SLASH",
+        "startup": 7,
+        "active": 7,
+        "recovery": 15,
+        "damage": 1,
+        "reach": 68,
+        "box_offset_y": 17,
+        "box_height": 62,
+        "lunge": 105.0,
+        "stamina_cost": 0,
+        "knockback": 210.0
+      },
+      "thrust": {
+        "label": "THRUST",
+        "startup": 11,
+        "active": 5,
+        "recovery": 19,
+        "damage": 1,
+        "reach": 88,
+        "box_offset_y": 24,
+        "box_height": 46,
+        "lunge": 250.0,
+        "stamina_cost": 3,
+        "knockback": 330.0
+      }
+    },
+    "block": {
+      "stamina_per_hit": 24,
+      "guard_break_frames": 44,
+      "stamina_regen": 34,
+      "regen_delay_frames": 24
+    },
+    "parry": {
+      "buffer_frames": 8,
+      "cooldown_frames": 16,
+      "stun_normal": 44,
+      "stun_perfect": 64,
+      "stamina_refund": 22
+    }
+  },
+  "timer": {
+    "start_seconds": 240,
+    "death_penalty_seconds": 20,
+    "shard_seconds": 25
+  },
+  "enemies": {
+    "guard": {
+      "name": "PALACE GUARD",
+      "hp": 2,
+      "speed": 78.0,
+      "patrol_speed": 38.0,
+      "vision": 460.0,
+      "ideal_range": 78.0,
+      "alert_frames": 28,
+      "cooldown": 50,
+      "scale": 1.0,
+      "tint": [158, 152, 180],
+      "attacks": ["overhead_slash", "horizontal_slash"]
+    },
+    "swordsman": {
+      "name": "PALACE SWORDSMAN",
+      "hp": 3,
+      "speed": 105.0,
+      "patrol_speed": 52.0,
+      "vision": 520.0,
+      "ideal_range": 92.0,
+      "alert_frames": 22,
+      "cooldown": 34,
+      "scale": 1.02,
+      "tint": [212, 168, 148],
+      "attacks": ["thrust", "feint_into_slash", "horizontal_slash"]
+    },
+    "archer": {
+      "name": "PALACE ARCHER",
+      "hp": 2,
+      "speed": 62.0,
+      "patrol_speed": 30.0,
+      "vision": 640.0,
+      "ideal_range": 310.0,
+      "alert_frames": 26,
+      "cooldown": 58,
+      "scale": 0.98,
+      "tint": [148, 182, 204],
+      "ranged": true,
+      "attacks": ["aimed_shot"]
+    },
+    "vizier": {
+      "name": "THE VIZIER",
+      "hp": 12,
+      "speed": 118.0,
+      "patrol_speed": 44.0,
+      "vision": 900.0,
+      "ideal_range": 92.0,
+      "alert_frames": 40,
+      "cooldown": 56,
+      "phase2_hp": 6,
+      "phase2_speed": 148.0,
+      "phase2_cooldown": 34,
+      "scale": 1.16,
+      "tint": [188, 146, 218],
+      "boss": true,
+      "attacks": ["royal_slash", "double_slash", "sand_wave"],
+      "phase2_attacks": ["royal_slash", "double_slash", "sand_wave", "finisher_combo"]
+    }
+  },
+  "attacks": {
+    "overhead_slash": {
+      "name": "Overhead Slash",
+      "damage": 1,
+      "hitbox": {"offset_x": 20, "offset_y": 4, "width": 62, "height": 70},
+      "phases": {"windup": 27, "active": 7, "recovery": 27},
+      "hit_frames": [1],
+      "lunge": 65.0,
+      "parry": {"can": true, "start": 17, "end": 35, "perfect": 29},
+      "telegraph": {"flash": 17, "sound": "whoosh_heavy", "shake": 2},
+      "block_stamina": 24,
+      "attack_anim": "attack"
+    },
+    "horizontal_slash": {
+      "name": "Horizontal Slash",
+      "damage": 1,
+      "hitbox": {"offset_x": 20, "offset_y": 16, "width": 66, "height": 46},
+      "phases": {"windup": 20, "active": 6, "recovery": 23},
+      "hit_frames": [1],
+      "lunge": 95.0,
+      "parry": {"can": true, "start": 13, "end": 28, "perfect": 23},
+      "telegraph": {"flash": 13, "sound": "whoosh_mid", "shake": 1},
+      "block_stamina": 20,
+      "attack_anim": "attack"
+    },
+    "thrust": {
+      "name": "Thrust",
+      "damage": 1,
+      "hitbox": {"offset_x": 26, "offset_y": 20, "width": 84, "height": 36},
+      "phases": {"windup": 19, "active": 6, "recovery": 24},
+      "hit_frames": [1],
+      "lunge": 230.0,
+      "parry": {"can": true, "start": 12, "end": 27, "perfect": 22},
+      "telegraph": {"flash": 12, "sound": "thrust_whoosh", "shake": 1},
+      "block_stamina": 22,
+      "attack_anim": "attack"
+    },
+    "feint_into_slash": {
+      "name": "Feint",
+      "damage": 1,
+      "hitbox": {"offset_x": 18, "offset_y": 2, "width": 68, "height": 72},
+      "phases": {"windup": 36, "active": 7, "recovery": 20},
+      "hit_frames": [1],
+      "lunge": 90.0,
+      "parry": {"can": true, "start": 28, "end": 44, "perfect": 38},
+      "telegraph": {"flash": 28, "sound": "whoosh_sharp", "shake": 2},
+      "block_stamina": 26,
+      "attack_anim": "attack",
+      "notes": "The false pose at frame 14 is pure bait."
+    },
+    "aimed_shot": {
+      "name": "Aimed Shot",
+      "damage": 1,
+      "ranged": true,
+      "projectile": {"speed": 470.0, "width": 26, "height": 8, "type": "arrow"},
+      "phases": {"windup": 42, "active": 2, "recovery": 46},
+      "hit_frames": [0],
+      "parry": {"can": false},
+      "telegraph": {"flash": 31, "sound": "bow_draw", "shake": 0},
+      "block_stamina": 18,
+      "attack_anim": "attack"
+    },
+    "royal_slash": {
+      "name": "Royal Slash",
+      "damage": 1,
+      "hitbox": {"offset_x": 22, "offset_y": 2, "width": 76, "height": 76},
+      "phases": {"windup": 26, "active": 8, "recovery": 25},
+      "hit_frames": [1],
+      "lunge": 105.0,
+      "parry": {"can": true, "start": 17, "end": 36, "perfect": 30},
+      "telegraph": {"flash": 17, "sound": "whoosh_heavy", "shake": 3},
+      "block_stamina": 28,
+      "attack_anim": "attack"
+    },
+    "double_slash": {
+      "name": "Twin Moons",
+      "damage": 1,
+      "hitbox": {"offset_x": 20, "offset_y": 12, "width": 72, "height": 56},
+      "phases": {"windup": 24, "active": 20, "recovery": 26},
+      "hit_frames": [1, 10],
+      "lunge": 130.0,
+      "parry": {"can": true, "start": 15, "end": 40, "perfect": 34},
+      "telegraph": {"flash": 15, "sound": "whoosh_sharp", "shake": 2},
+      "block_stamina": 22,
+      "attack_anim": "attack"
+    },
+    "sand_wave": {
+      "name": "Sand Wave",
+      "damage": 1,
+      "ranged": true,
+      "projectile": {"speed": 330.0, "width": 40, "height": 54, "type": "sand"},
+      "phases": {"windup": 36, "active": 2, "recovery": 40},
+      "hit_frames": [0],
+      "parry": {"can": false},
+      "telegraph": {"flash": 24, "sound": "sand_wave", "shake": 2},
+      "block_stamina": 26,
+      "attack_anim": "attack"
+    },
+    "finisher_combo": {
+      "name": "Sands Reap",
+      "damage": 2,
+      "hitbox": {"offset_x": 18, "offset_y": 0, "width": 86, "height": 82},
+      "phases": {"windup": 22, "active": 16, "recovery": 32},
+      "hit_frames": [1, 9],
+      "lunge": 150.0,
+      "parry": {"can": true, "start": 12, "end": 34, "perfect": 28},
+      "telegraph": {"flash": 12, "sound": "whoosh_heavy", "shake": 5},
+      "block_stamina": 34,
+      "attack_anim": "attack"
+    }
+  }
+}

@@ -1,0 +1,619 @@
+olid foundation. The GDD is unusually clear and disciplined for a solo/small Pygame project: good pillars, strict scope, grey-box-first mindset, fixed-timestep rules, explicit state machines, and a realistic milestone list. Most of the classic failure modes of “Prince of Persia clone in Pygame” are already anticipated.
+Here’s what still feels thin or missing if you’re actually building it:
+High-priority gaps (will bite you during implementation)
+
+Level / room data format (concrete schema)
+
+You say Tiled or JSON grids, but there’s no example of the actual data structure. You need a clear, versioned schema for:
+Collision / one-way / ladder / spike layers
+Entity spawn points (type, facing, patrol path or idle behaviour)
+Trap definitions (type + parameters: cycle time, delay, damage, etc.)
+Checkpoints, doors/levers (which door they control), secret rooms, sand vials, hourglass shards
+Camera bounds / room transitions / exit triggers
+Without this locked early, every level will be special-cased code.
+
+Camera & room transition behaviour
+
+“Smooth follow + room clamp” is mentioned, but the exact rules are missing:
+Does the camera stay locked to the current room or scroll continuously?
+How do vertical rooms and the Tower Climb work?
+Screen wipe / fade / hard cut between rooms?
+What happens to enemies and traps when the player leaves a room (despawn? freeze? keep simulating)?
+
+Exact player physics numbers & feel tuning
+
+The qualitative description is good, but you still need the numbers that live in config.json:
+Walk/run speeds, acceleration, friction
+Jump velocity, gravity, terminal velocity
+Ledge grab reach (horizontal + vertical), hang offset
+Roll distance, invulnerability frames, cooldown
+Coyote time / jump buffer (already stated as 100 ms — keep them configurable)
+Knockback force and duration on hit
+These should be data-driven from day one so you can iterate in M1 without touching code.
+
+Combat feel details
+Exact hitbox sizes and active frames for slash / thrust
+Enemy attack wind-up / active / recovery frames (the 0.3–0.5 s telegraph is good, but needs per-attack data)
+Stamina system for blocking (how fast it drains, regenerates, what happens at zero)
+How “duel range” is defined and when the sword is automatically drawn/sheathed
+What interrupts a duel (falling, trap, distance)
+
+Death, checkpoint, and timer interaction
+Exact respawn behaviour (position, facing, health refill, timer freeze during fade?)
+What resets on death (enemy positions? trap states? temporary platforms?)
+Sand timer: is it global across the whole run, or per-level with carry-over? How do shards work precisely?
+Soft-fail into Relaxed mode: does the player keep their current progress and vials?
+
+
+Medium-priority / polish gaps
+
+Animation & state machine mapping
+
+You have the right idea (sprite sheet + JSON frame map), but you still need:
+Explicit list of player and enemy states and which animation each maps to
+Transition rules (especially interruptible vs non-interruptible)
+How to handle the short “draw sword” and “sheathe” animations cleanly
+
+Particle / VFX budget
+
+Screen shake is listed under polish, but the game will feel flat without:
+Dust on land / roll / ledge grab
+Sparks or sand puffs on sword clash / parry
+Spike dust, crusher impact, loose-tile crumbling
+Keep them extremely cheap (simple sprite bursts or even just colour flashes).
+
+UI / HUD layout and flow
+Exact placement and behaviour of sand-drop health and hourglass timer
+How text cards between levels are triggered and dismissed
+Pause menu structure (resume / controls / options / quit)
+Game-over / end-of-run screen (time, deaths, secrets)
+Font handling (one pixel font is good — decide size and how you handle scaling)
+
+Debug & development tools
+
+F1 hitboxes + states is a start. You will also want:
+Level / room select from the title or pause menu
+God mode / invincibility / free camera
+Frame-step and slow-motion
+Quick reload of the current level data
+On-screen display of the current state machine values
+
+Audio implementation details
+
+Event-driven AudioManager is correct. Still missing:
+Volume categories (music / SFX / UI) and a simple options menu
+How surface-specific footsteps are decided
+Whether music cross-fades between levels or just stops/starts
+
+
+Lower priority / nice-to-have that the GDD currently ignores
+
+One-way platforms and ladders (very common in this genre)
+Moving platforms (even simple ones)
+Environmental storytelling beyond text cards (corpses, notes, visual set dressing)
+Accessibility (remappable keys is already stretch; also consider colour-blind friendly telegraphs and a pure “practice” mode)
+Packaging & distribution plan (PyInstaller / Nuitka, itch.io page, etc.)
+Basic analytics or death heat-map for your own playtesting (optional)
+
+Suggested next concrete steps
+
+Write the actual config.json schema and a tiny sample level JSON/TMX right now.
+Build the grey-box player + one test room (M1) and lock the movement numbers before touching anything else.
+Define the exact state enums and transition table for the player on paper (or in code comments) before writing the state machine.
+Create one “trap test room” and one “combat test room” as soon as the player moves well.
+
+The document is already better than most indie GDDs. The biggest risks are not missing vision — they’re the usual implementation details (data formats, exact numbers, camera rules, and death/respawn edge cases) that tend to get papered over until they cause rewrites.
+If you want, I can help you draft the concrete config.json structure, the player state machine table, or a minimal level JSON schema next. Just say which part you want to nail down first.Explore Parry Timing MechanicsParry Timing Mechanics – Deep Dive for Sandglass PrinceYour current design is clean and fits the pillars well:
+Block = hold K → damage reduction + stamina cost
+Parry = tap K within 0.15 s of the hit → full negate + 0.8 s stun + free hit window
+0.15 s is a very tight window (only 9 frames at 60 FPS). This is closer to Sekiro or Lies of P than classic Prince of Persia or Dead Cells. It creates high skill expression but can feel punishing if the telegraphs aren’t excellent.Here’s a full exploration of the system, problems it creates, and concrete recommendations.1. Timing Window Analysis
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Window SizeFrames @ 60 FPSFeelRisk0.08–0.10 s5–6 framesExtremely hardcore (almost frame-perfect)Many players will just hold block0.15 s (current)9 framesTight but fair for skilled playersGood for “mind game” feel0.20–0.22 s12–13 framesComfortable “just in time”Still rewarding0.25–0.30 s15–18 framesGenerous (more Hollow Knight / Celeste style)Can feel less prestigiousRecommendation: Keep a base window of 0.18–0.20 s, then make it slightly stricter or looser per enemy type.2. When Does the Window Actually Start?This is the most important undecided detail. There are three common approaches:A. Reactive (current wording – “within 0.15 s of hit”)
+
+Window opens only when the enemy’s active frames begin.
+Purely reactive
+Feels like a last-second save
+Harder to learn because you must react to the attack landing
+B. Predictive (recommended)
+
+Window opens during the last part of the wind-up and continues a short time into the active frames.
+
+Example: Wind-up 0.4 s → parry window opens at 0.28 s into the wind-up and lasts until 0.12 s after the attack starts.C. Hybrid (best of both)
+Early parry (during late wind-up) → normal parry
+Perfect parry (very late, almost on impact) → stronger reward (extra stun or free thrust)
+I strongly recommend Hybrid for this game. It rewards both reading the telegraph and precise timing.3. Proposed Refined Parry SystemTextParry Window = 12 frames (0.20 s) total
+
+Breakdown:
+• Early window (frames 1–7): Standard parry
+• Perfect window (frames 8–12): Perfect parry
+
+Standard Parry:
+- Negates all damage
+- Stuns enemy for 0.7 s
+- Opens a free hit window (player can slash or thrust)
+
+Perfect Parry:
+- Same as above +
+- Longer stun (1.0 s)
+- Enemy is pushed slightly further back
+- Player gets a short “riposte” animation opportunity (optional)
+- Stronger screen shake + distinct sound + white flash on enemyInput rules:
+Must be a tap (press duration ≤ 8–10 frames). Holding turns it into Block.
+Buffer the input by 3–4 frames so it doesn’t feel laggy.
+Once you parry, you cannot parry again for 0.4 s (prevents spam).
+4. Telegraph Requirements (Critical)A 0.15–0.20 s window only feels fair if the telegraph is excellent:
+Clear pose change (weapon raised high, body leans back, etc.)
+Distinct visual flash or colour change on the weapon/hand 0.15–0.20 s before active frames
+Unique sound cue per attack type (whoosh pitch or metallic scrape)
+Optional: a thin white “danger” outline that appears on the enemy during the last third of wind-up
+Without these, players will just hold Block forever.5. Interaction with Other Systems
+Stamina: Successful parry should refund a small amount of stamina or cost nothing. Failed/late block still costs stamina.
+Spacing: Parry should work even if you are slightly outside ideal range (the game is about spacing + timing).
+Thrust vs Slash after parry: After a successful parry the free hit should favour Thrust if the enemy is retreating, Slash if they are still close. This creates a small decision.
+Multiple hits / combos: The Vizier’s Phase 3 faster combos will need either longer recovery after each hit or a slightly more generous window on the finisher.
+6. Implementation Notes (Pygame / Fixed Timestep)Track everything in frames, not seconds, inside the combat state:Python# Pseudocode
+PARRY_WINDOW_FRAMES = 12
+PERFECT_START_FRAME = 8
+
+class CombatState:
+    def try_parry(self, enemy_attack):
+        frames_since_active = enemy_attack.frames_into_active
+        input_age = self.input_buffer.parry_age  # how many frames ago the tap happened
+
+        if input_age > 4:  # too old
+            return False
+
+        if 0 <= frames_since_active <= PARRY_WINDOW_FRAMES:
+            if frames_since_active >= PERFECT_START_FRAME:
+                return "perfect"
+            return "normal"
+        return FalseAlso store the exact frame the enemy’s attack becomes active so the window is deterministic.7. Feel Goals & Playtesting MetricsYou should be able to answer these after a few hours of testing:
+Can a new player successfully parry after 5–8 attempts once they understand the telegraph?
+Does a skilled player feel clever when they perfect-parry?
+Do people still use Block as a valid option, or does everyone only try to parry?
+Does the 0.8–1.0 s stun feel long enough to land a free hit without being broken?
+Suggested Final Numbers for config.jsonJSON"parry": {
+  "window_frames": 12,
+  "perfect_start_frame": 8,
+  "input_buffer_frames": 4,
+  "max_tap_duration_frames": 10,
+  "cooldown_frames": 24,
+  "stun_normal": 0.70,
+  "stun_perfect": 1.00,
+  "stamina_cost": 0,
+  "stamina_refund_on_success": 8
+}Bottom line:
+
+Your original 0.15 s pure-reactive window is a bit too harsh for the intended “weighty, readable, one-on-one mind games” fantasy. Moving to a 0.20 s hybrid window with a clear perfect zone, strong telegraphs, and a small buffer will make the system feel prestigious without becoming frustrating.Would you like me to also design the exact enemy attack data structure (wind-up / active / recovery frames + parry vulnerability) or write the full player combat state machine transitions next?Design Enemy Attack Data StructuresEnemy Attack Data Structures
+
+Designed for Sandglass Prince (fixed 60 FPS, data-driven, state-machine combat).1. Core PhilosophyEvery attack is a pure data definition.
+
+The enemy AI only chooses which attack to use and when to start it.
+
+All timing, hitboxes, telegraphs, and parry vulnerability live in the data.This keeps the code clean and lets you tune every move without touching Python.2. Attack Definition SchemaJSON{
+  "id": "overhead_slash",
+  "name": "Overhead Slash",
+  "damage": 1,
+  "knockback": {
+    "force_x": 180,
+    "force_y": -40,
+    "duration_frames": 12
+  },
+  "hitbox": {
+    "offset_x": 18,
+    "offset_y": -8,
+    "width": 28,
+    "height": 22,
+    "active_from_frame": 0,
+    "active_to_frame": 6
+  },
+  "phases": {
+    "windup_frames": 24,          // 0.40 s
+    "active_frames": 8,           // 0.133 s
+    "recovery_frames": 28         // 0.467 s
+  },
+  "parry": {
+    "window_start_frame": 18,     // relative to start of attack (late wind-up)
+    "window_end_frame": 30,       // continues a bit into active
+    "perfect_start_frame": 26,    // last 4–5 frames = perfect
+    "can_be_parried": true
+  },
+  "telegraph": {
+    "pose": "raise_overhead",
+    "flash_frame": 18,            // visual flash starts here
+    "sound": "whoosh_heavy",
+    "screen_shake": 0
+  },
+  "on_hit": {
+    "player_stun_frames": 10,
+    "can_be_blocked": true,
+    "block_stamina_cost": 12
+  },
+  "cancel": {
+    "into_recovery_on_parry": true,
+    "into_stun_on_perfect": true
+  }
+}3. Full Attack Library (Recommended Starting Set)Palace Guard (simple, readable)JSON"attacks": {
+  "overhead_slash": { ... as above ... },
+  "horizontal_slash": {
+    "id": "horizontal_slash",
+    "damage": 1,
+    "phases": { "windup_frames": 18, "active_frames": 7, "recovery_frames": 22 },
+    "parry": {
+      "window_start_frame": 12,
+      "window_end_frame": 22,
+      "perfect_start_frame": 18
+    },
+    "telegraph": { "pose": "swing_side", "flash_frame": 12, "sound": "whoosh_mid" }
+  }
+}Swordsman (more complex – feints + thrusts)JSON"attacks": {
+  "feint_into_slash": {
+    "id": "feint_into_slash",
+    "damage": 1,
+    "phases": { "windup_frames": 32, "active_frames": 6, "recovery_frames": 20 },
+    "parry": {
+      "window_start_frame": 26,
+      "window_end_frame": 36,
+      "perfect_start_frame": 32
+    },
+    "telegraph": { "pose": "feint_high", "flash_frame": 26, "sound": "whoosh_sharp" },
+    "notes": "Longer wind-up, false pose change at frame 12"
+  },
+  "thrust": {
+    "id": "thrust",
+    "damage": 1,
+    "hitbox": { "offset_x": 32, "width": 36, "height": 14 },
+    "phases": { "windup_frames": 20, "active_frames": 9, "recovery_frames": 26 },
+    "parry": {
+      "window_start_frame": 14,
+      "window_end_frame": 26,
+      "perfect_start_frame": 22
+    },
+    "telegraph": { "pose": "thrust_ready", "flash_frame": 14, "sound": "thrust_whoosh" }
+  },
+  "block_counter": {
+    "id": "block_counter",
+    "damage": 1,
+    "phases": { "windup_frames": 10, "active_frames": 5, "recovery_frames": 18 },
+    "parry": { "can_be_parried": false },
+    "notes": "Only used after successfully blocking a player slash"
+  }
+}Archer (ranged – different rules)JSON"attacks": {
+  "aimed_shot": {
+    "id": "aimed_shot",
+    "damage": 1,
+    "is_projectile": true,
+    "phases": {
+      "windup_frames": 36,       // long aim
+      "active_frames": 1,        // spawn projectile
+      "recovery_frames": 40
+    },
+    "parry": { "can_be_parried": false },
+    "telegraph": {
+      "pose": "draw_bow",
+      "aim_line": true,          // visible red line
+      "flash_frame": 30,
+      "sound": "bow_draw"
+    },
+    "projectile": {
+      "speed": 320,
+      "hitbox": { "width": 12, "height": 6 },
+      "gravity": 0
+    }
+  }
+}Vizier (Boss – phase-dependent)JSON"phase_1_attacks": {
+  "royal_slash": { ... },
+  "royal_thrust": { ... },
+  "double_slash": {
+    "phases": { "windup_frames": 22, "active_frames": 14, "recovery_frames": 18 },
+    "hitbox": { "multi_hit": true, "hits": [0, 7] },
+    "parry": {
+      "window_start_frame": 16,
+      "window_end_frame": 30,
+      "perfect_start_frame": 26
+    }
+  }
+},
+"phase_3_attacks": {
+  "finisher_combo": {
+    "id": "finisher_combo",
+    "damage": 2,
+    "phases": { "windup_frames": 18, "active_frames": 20, "recovery_frames": 30 },
+    "parry": {
+      "window_start_frame": 12,
+      "window_end_frame": 28,
+      "perfect_start_frame": 24,
+      "notes": "Only the final hit of the combo is heavily punishable"
+    }
+  }
+}4. How the Runtime Uses This DataPython@dataclass
+class AttackInstance:
+    definition: dict          # the JSON above
+    start_frame: int          # global frame when attack began
+    current_phase: str        # "windup" | "active" | "recovery"
+    frames_into_attack: int
+
+    def is_parryable(self, current_frame: int) -> str | None:
+        """Returns 'perfect', 'normal', or None"""
+        if not self.definition["parry"]["can_be_parried"]:
+            return None
+
+        rel = current_frame - self.start_frame
+        p = self.definition["parry"]
+
+        if p["window_start_frame"] <= rel <= p["window_end_frame"]:
+            if rel >= p["perfect_start_frame"]:
+                return "perfect"
+            return "normal"
+        return NoneEnemy state machine only needs:TextIDLE → CHOOSE_ATTACK → WINDUP → ACTIVE → RECOVERY → IDLEAll timing comes from the data.5. Recommended config.json PlacementJSON{
+  "enemies": {
+    "palace_guard": {
+      "hp": 2,
+      "move_speed": 90,
+      "attacks": { ... }
+    },
+    "swordsman": { ... },
+    "archer": { ... },
+    "vizier": {
+      "phases": {
+        "1": { "attacks": { ... } },
+        "2": { "sand_hands": true },
+        "3": { "attacks": { ... } }
+      }
+    }
+  }
+}6. Design Notes & Tuning Tips
+Keep wind-up between 18–36 frames (0.3–0.6 s). Longer for heavier attacks.
+Perfect parry window should be the last 4–6 frames of the total parry window.
+Always give the player at least 6–8 frames of “normal” parry before the perfect zone.
+For multi-hit attacks (Vizier), decide whether each hit has its own window or only the last hit is parryable.
+Store everything in frames, never in seconds, so the fixed timestep stays deterministic.
+This structure gives you:
+Full control from data
+Clear support for the hybrid parry system
+Easy extension for new enemies or boss phases
+Clean separation between AI decision-making and combat timing
+Would you like me to also design the Enemy State Machine transitions that consume these attack definitions, or the Player Combat State Machine that reacts to them?Design Enemy State MachineEnemy State Machine Design
+
+Sandglass Prince – clean, explicit, data-drivenDesign Goals
+Every state change must go through a defined transition rule (no free self.state = ...)
+Works with the Attack data structures we defined earlier
+Supports the three normal enemies + Vizier phases
+Easy to debug (print current state + reason for transition)
+Deterministic under fixed 60 FPS timestep
+1. Shared States (all melee enemies)TextIDLE
+PATROL
+ALERT
+APPROACH
+ATTACK_WINDUP
+ATTACK_ACTIVE
+ATTACK_RECOVERY
+STUNNED
+HURT
+DEADArcher replaces APPROACH / ATTACK_* with ranged-specific states.
+
+Vizier adds phase-specific states.2. Full State List with Responsibilities
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+StatePurposeDuration / Exit ConditionIDLEStanding still, looking aroundTimer or player spottedPATROLWalk between waypointsPlayer spotted → ALERTALERTShort “!” reaction, turn to face playerFixed 0.4–0.6 s → APPROACHAPPROACHMove toward ideal combat distanceIn range + ready → choose attackATTACK_WINDUPPlay wind-up animation, telegraphWind-up frames finished → ATTACK_ACTIVEATTACK_ACTIVEHitbox liveActive frames finished → ATTACK_RECOVERYATTACK_RECOVERYVulnerable, returning to neutralRecovery frames finished → APPROACH/IDLESTUNNEDAfter successful parryStun duration finished → APPROACHHURTTook damage (knockback + short freeze)Hurt frames finished → APPROACH or STUNNEDDEADDeath animation + cleanupAnimation finished → remove entity3. Transition Table (Core Rules)TextFrom            Event / Condition                          To                  Notes
+─────────────────────────────────────────────────────────────────────────────────────────
+IDLE            Player enters vision cone                  ALERT
+PATROL          Player enters vision cone                  ALERT
+ALERT           Timer finished                             APPROACH
+APPROACH        Distance ≤ ideal_range AND can_attack      ATTACK_WINDUP       Chooses attack from data
+APPROACH        Player lost for > 3.0 s                    PATROL / IDLE
+ATTACK_WINDUP   Wind-up frames complete                    ATTACK_ACTIVE
+ATTACK_ACTIVE   Active frames complete                     ATTACK_RECOVERY
+ATTACK_RECOVERY Recovery frames complete                   APPROACH
+ATTACK_*        Successfully parried                       STUNNED
+Any living      Health reaches 0                           DEAD
+Any living      Took damage (and not already STUNNED)      HURT
+STUNNED         Stun timer finished                        APPROACH
+HURT            Hurt frames finished                       APPROACH (or STUNNED if parried)Important rules:
+You can only enter ATTACK_WINDUP from APPROACH.
+You can only be parried while in ATTACK_WINDUP or early ATTACK_ACTIVE (according to the attack’s parry window).
+STUNNED and HURT both interrupt whatever attack was happening.
+Once in DEAD, no further transitions are allowed.
+4. Python-Friendly StructurePythonfrom enum import Enum, auto
+from dataclasses import dataclass
+
+class EnemyState(Enum):
+    IDLE = auto()
+    PATROL = auto()
+    ALERT = auto()
+    APPROACH = auto()
+    ATTACK_WINDUP = auto()
+    ATTACK_ACTIVE = auto()
+    ATTACK_RECOVERY = auto()
+    STUNNED = auto()
+    HURT = auto()
+    DEAD = auto()
+
+@dataclass
+class StateContext:
+    """Everything the state machine needs to make decisions"""
+    player_pos: tuple[float, float]
+    player_in_vision: bool
+    distance_to_player: float
+    time_since_player_seen: float
+    current_attack: dict | None          # the attack definition currently playing
+    frames_in_state: int
+    health: int
+    is_parried: bool
+    was_hit: boolPythonclass Enemy:
+    def __init__(self, ...):
+        self.state = EnemyState.IDLE
+        self.state_timer = 0
+        self.current_attack = None
+        self.attack_start_frame = 0
+        # ...
+
+    def change_state(self, new_state: EnemyState, reason: str = ""):
+        """Only legal way to change state"""
+        if new_state == self.state:
+            return
+        # optional: log for debug
+        # print(f"{self.name}: {self.state.name} → {new_state.name} ({reason})")
+        self.state = new_state
+        self.state_timer = 0
+        self.on_enter_state(new_state)
+
+    def update(self, dt_frames: int, ctx: StateContext):
+        self.state_timer += dt_frames
+        self.frames_in_state = self.state_timer
+
+        match self.state:
+            case EnemyState.IDLE:
+                self._update_idle(ctx)
+            case EnemyState.PATROL:
+                self._update_patrol(ctx)
+            case EnemyState.ALERT:
+                self._update_alert(ctx)
+            case EnemyState.APPROACH:
+                self._update_approach(ctx)
+            case EnemyState.ATTACK_WINDUP:
+                self._update_attack_windup(ctx)
+            case EnemyState.ATTACK_ACTIVE:
+                self._update_attack_active(ctx)
+            case EnemyState.ATTACK_RECOVERY:
+                self._update_attack_recovery(ctx)
+            case EnemyState.STUNNED:
+                self._update_stunned(ctx)
+            case EnemyState.HURT:
+                self._update_hurt(ctx)
+            case EnemyState.DEAD:
+                self._update_dead(ctx)5. Key State Handlers (Logic Outline)APPROACHPythondef _update_approach(self, ctx: StateContext):
+    self.face_player(ctx.player_pos)
+
+    if ctx.time_since_player_seen > 3.0:
+        self.change_state(EnemyState.PATROL, "player lost")
+        return
+
+    ideal = self.data["ideal_range"]
+    if abs(ctx.distance_to_player - ideal) < 8 and self.can_start_attack():
+        attack = self.choose_attack(ctx)          # from attack library
+        self.start_attack(attack)
+        self.change_state(EnemyState.ATTACK_WINDUP, f"start {attack['id']}")
+    else:
+        self.move_toward_ideal_range(ctx)ATTACK_WINDUP / ACTIVE / RECOVERYPythondef _update_attack_windup(self, ctx: StateContext):
+    self.face_player(ctx.player_pos)
+    attack = self.current_attack
+    if self.frames_in_state >= attack["phases"]["windup_frames"]:
+        self.change_state(EnemyState.ATTACK_ACTIVE, "windup finished")
+
+def _update_attack_active(self, ctx: StateContext):
+    # enable hitbox according to attack data
+    if self.frames_in_state >= attack["phases"]["active_frames"]:
+        self.change_state(EnemyState.ATTACK_RECOVERY, "active finished")
+
+def _update_attack_recovery(self, ctx: StateContext):
+    if self.frames_in_state >= attack["phases"]["recovery_frames"]:
+        self.current_attack = None
+        self.change_state(EnemyState.APPROACH, "recovery finished")Parry reactionPythondef on_parried(self, is_perfect: bool):
+    if self.state in (EnemyState.ATTACK_WINDUP, EnemyState.ATTACK_ACTIVE):
+        stun_time = 60 if is_perfect else 42   # 1.0 s or 0.7 s
+        self.stun_duration = stun_time
+        self.change_state(EnemyState.STUNNED, "parried")6. Special CasesArcherTextIDLE / PATROL → ALERT → AIM → SHOOT → RECOVER_AIM → AIM ...
+No APPROACH. Stays on ledge.
+AIM state has long wind-up + visible aim line.
+Only leaves AIM if player breaks line of sight for > 1.5 s.
+Vizier (Boss)
+Uses the same core states.
+Extra data: current_phase (1, 2, 3).
+Phase 2: can spawn sand hands (separate trap-like entities) while staying in a special SUMMON state.
+Phase 3: faster attack selection + shorter recovery.
+7. Debug Helpers (Highly Recommended)Pythondef debug_string(self) -> str:
+    atk = self.current_attack["id"] if self.current_attack else "-"
+    return f"{self.state.name:16} | atk:{atk:18} | t:{self.state_timer:3}"Press F1 → show this string above every enemy.This state machine is deliberately strict.
+
+It prevents the classic bugs of the old project (“enemy stuck in attack”, “attacks while stunned”, “never returns to patrol”, etc.).Would you like me to continue with the Player Combat State Machine next (so the two systems talk to each other cleanly), or would you prefer the vision / detection system that feeds the StateContext?

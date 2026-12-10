@@ -1,0 +1,146 @@
+{
+  "rooms": [
+    {
+      "id": "ramparts",
+      "name": "THE ASHEN RAMPARTS",
+      "subtitle": "The last watch before the palace gates.",
+      "theme": "dusk",
+      "spawn": [120, 610],
+      "floor": 610,
+      "platforms": [
+        [430, 500, 180, 26],
+        [800, 510, 170, 26]
+      ],
+      "spikes": [],
+      "jars": [
+        {"x": 500, "y": 500, "loot": "shard"},
+        {"x": 1080, "y": 610, "loot": "health"}
+      ],
+      "enemies": [
+        {"type": "guard", "x": 930, "patrol": [800, 1090]}
+      ],
+      "torches": [190, 620, 1040],
+      "banners": [390, 760],
+      "columns": [300, 900],
+      "door": {"x": 1214, "y": 610},
+      "hint": "A / D  MOVE     W  JUMP     SHIFT  ROLL     J  SLASH     L  THRUST     K  GUARD / TAP PARRY"
+    },
+    {
+      "id": "columns",
+      "name": "HALL OF A THOUSAND COLUMNS",
+      "subtitle": "Every echo here once carried a king's command.",
+      "theme": "hall",
+      "spawn": [110, 610],
+      "floor": 610,
+      "platforms": [
+        [260, 500, 190, 26],
+        [610, 435, 160, 26],
+        [920, 515, 180, 26]
+      ],
+      "spikes": [],
+      "jars": [
+        {"x": 330, "y": 500, "loot": "health"},
+        {"x": 675, "y": 435, "loot": "shard"},
+        {"x": 1030, "y": 515, "loot": "health"}
+      ],
+      "enemies": [
+        {"type": "guard", "x": 650, "patrol": [560, 760]},
+        {"type": "swordsman", "x": 1040, "patrol": [930, 1140]}
+      ],
+      "torches": [170, 545, 885, 1120],
+      "banners": [350, 780],
+      "columns": [210, 500, 850, 1130],
+      "door": {"x": 1214, "y": 610},
+      "hint": "HOLD K TO GUARD     TAP K AS THE BLADE FALLS TO PARRY     A PARRY OPENS A KILLING WINDOW"
+    },
+    {
+      "id": "vault",
+      "name": "THE SPIKE VAULT",
+      "subtitle": "The sand remembers every death. The spikes keep the count.",
+      "theme": "vault",
+      "spawn": [100, 610],
+      "floor": 610,
+      "platforms": [
+        [330, 495, 200, 26],
+        [650, 480, 220, 26],
+        [950, 500, 160, 26]
+      ],
+      "spikes": [
+        {"x": 360, "w": 140, "period": 150, "extended": 48, "warning": 38, "phase": 0},
+        {"x": 680, "w": 150, "period": 160, "extended": 58, "warning": 38, "phase": 55},
+        {"x": 980, "w": 120, "period": 140, "extended": 44, "warning": 34, "phase": 20}
+      ],
+      "jars": [
+        {"x": 300, "y": 610, "loot": "health"},
+        {"x": 760, "y": 480, "loot": "shard"},
+        {"x": 1210, "y": 610, "loot": "health"}
+      ],
+      "enemies": [
+        {"type": "swordsman", "x": 850, "patrol": [640, 930]},
+        {"type": "archer", "x": 1120, "patrol": [1060, 1180]}
+      ],
+      "torches": [120, 580, 880, 1140],
+      "banners": [450, 830],
+      "columns": [270, 760, 1060],
+      "door": {"x": 1214, "y": 610},
+      "hint": "SPIKES ANSWER TO AN OLDER RHYTHM     ROLL THROUGH THEM OR WAIT FOR THE SAND TO SETTLE"
+    },
+    {
+      "id": "treasury",
+      "name": "THE SAND TREASURY",
+      "subtitle": "Vials restore the body. Shards restore the hour.",
+      "theme": "treasury",
+      "spawn": [100, 610],
+      "floor": 610,
+      "platforms": [
+        [180, 500, 180, 26],
+        [450, 430, 160, 26],
+        [760, 500, 220, 26],
+        [1030, 460, 140, 26]
+      ],
+      "spikes": [],
+      "jars": [
+        {"x": 230, "y": 500, "loot": "shard"},
+        {"x": 510, "y": 430, "loot": "health"},
+        {"x": 810, "y": 500, "loot": "shard"},
+        {"x": 1090, "y": 460, "loot": "health"}
+      ],
+      "enemies": [
+        {"type": "guard", "x": 620, "patrol": [540, 710]},
+        {"type": "archer", "x": 940, "patrol": [860, 1030]},
+        {"type": "swordsman", "x": 1120, "patrol": [1010, 1160]}
+      ],
+      "torches": [160, 420, 720, 980, 1170],
+      "banners": [320, 700, 940],
+      "columns": [120, 470, 870, 1120],
+      "door": {"x": 1214, "y": 610},
+      "hint": "BREAK EVERY JAR     EVEN A PRINCE MUST SOMETIMES SWING AT POTTERY"
+    },
+    {
+      "id": "throne",
+      "name": "THRONE OF THE VIZIER",
+      "subtitle": "The hourglass is broken. Its master is not.",
+      "theme": "throne",
+      "spawn": [110, 610],
+      "floor": 610,
+      "platforms": [
+        [120, 500, 140, 26],
+        [1020, 500, 140, 26]
+      ],
+      "spikes": [],
+      "jars": [
+        {"x": 190, "y": 500, "loot": "health"},
+        {"x": 1080, "y": 500, "loot": "shard"}
+      ],
+      "enemies": [
+        {"type": "vizier", "x": 1000, "patrol": [830, 1120]}
+      ],
+      "torches": [140, 400, 720, 1140],
+      "banners": [220, 560, 840],
+      "columns": [180, 470, 800, 1100],
+      "door": {"x": 1214, "y": 610},
+      "hint": "THE VIZIER'S BLOWS COME IN PAIRS     PARRY THE FIRST AND PUNISH THE SECOND",
+      "boss": true
+    }
+  ]
+}
